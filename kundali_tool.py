@@ -280,7 +280,7 @@ def build_data(name, birth_local, tz, lat, lon, place, today=None):
     for p in PLANETS:
         lonp = sid[p]; s = int(lonp // 30); n, pada = nak_info(lonp)
         status = ', '.join(x for x in [dignity(p, s), 'वक्री' if retro.get(p) else ''] if x)
-        planets.append(dict(key=p, name=P_HI[p], ab=P_AB[p], sign=s, deg=dms(lonp % 30),
+        planets.append(dict(key=p, name=P_HI[p], ab=P_AB[p], sign=s, deg=dms(lonp % 30), lon=lonp,
                             nak=f"{NAK[n]} ({pada})", house=(s - lag) % 12 + 1,
                             status=status, retro=bool(retro.get(p))))
     moon = sid['Moon']; msign = int(moon // 30); mn, mpada = nak_info(moon)
@@ -309,7 +309,7 @@ def build_data(name, birth_local, tz, lat, lon, place, today=None):
         ('अयनांश (लाहिड़ी)', dms(ayan)),
     ]
     return dict(name=name, birth=birth_local, place=place, lat=lat, lon=lon, tz=tz,
-                lagna=lag, moon_sign=msign, planets=planets, details=details,
+                lagna=lag, asc=asc, moon_nak=mn, moon_sign=msign, planets=planets, details=details,
                 mds=mds, cur=cur, ads=ads, engine=engine, today=today)
 
 
@@ -383,6 +383,13 @@ def render_html(data, brand=''):
     charts = (chart_svg('लग्न कुंडली (D1)', data['lagna'], data['planets'], True)
               + chart_svg('चंद्र कुंडली', data['moon_sign'], data['planets'], False))
     brand_html = f'<div class="brand">{brand}</div>' if brand else ''
+    try:
+        from phal import render_phal_html, navamsa_sign
+        phal_html = render_phal_html(data)
+        d9_planets = [dict(p, sign=navamsa_sign(p['lon'])) for p in data['planets']]
+        d9 = chart_svg('नवांश कुंडली (D9)', navamsa_sign(data['asc']), d9_planets, True, size=300)
+    except ImportError:
+        phal_html, d9 = '', ''
     return f"""<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8">
 <title>जन्म कुंडली – {data['name']}</title>
 <style>
@@ -410,6 +417,13 @@ tr.cur td {{ background:#ffe3b3 !important; font-weight:700; }}
 .pl {{ font-size:13px; fill:#1a237e; text-anchor:middle; font-weight:700; }}
 .note {{ font-size:10.5px; color:#666; margin-top:10px; border-top:1px solid #ddd; padding-top:6px; }}
 .pb {{ page-break-before: always; }}
+p {{ margin:5px 0; line-height:1.55; }}
+b.ar {{ color:#8b1a1a; }}
+td.yes {{ color:#1b7a2e; font-weight:700; }} td.no {{ color:#888; }}
+.yg td:first-child {{ width:28%; }} .yg td:nth-child(2) {{ width:9%; text-align:center; }}
+.pl-list {{ padding-left:18px; margin:4px 0; }} .pl-list li {{ margin:5px 0; line-height:1.5; }}
+.gc td {{ font-size:11px; vertical-align:top; }} .gc td:first-child {{ white-space:nowrap; font-weight:600; }}
+tr {{ page-break-inside: avoid; }}
 </style></head><body>
 <div class="head"><div class="om">॥ ॐ श्री गणेशाय नमः ॥</div><h1>जन्म कुंडली</h1>{brand_html}</div>
 <div class="info">
@@ -428,8 +442,11 @@ tr.cur td {{ background:#ffe3b3 !important; font-weight:700; }}
  <div><table class="grid"><tr><th>महादशा</th><th>आरंभ</th><th>समाप्ति</th></tr>{md_rows}</table></div>
  <div><table class="grid"><tr><th>अंतर्दशा</th><th>आरंभ</th><th>समाप्ति</th></tr>{ad_rows}</table></div>
 </div>
+{f'<h2>नवांश कुंडली (विवाह एवं भाग्य)</h2><div class="charts">{d9}</div>' if d9 else ''}
 <div class="note">गणना: {data['engine']} • अयनांश: लाहिड़ी • भाव पद्धति: पूर्ण राशि • रंगीन पंक्ति = वर्तमान दशा ({fdate(today)} के अनुसार) •
 वार वैदिक परंपरा अनुसार सूर्योदय (लगभग 6 बजे) से माना गया है।</div>
+{phal_html}
+
 </body></html>"""
 
 

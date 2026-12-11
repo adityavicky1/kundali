@@ -3,6 +3,7 @@
 Files:
 - `app.py` – the Streamlit website (form → preview → PDF download)
 - `kundali_tool.py` – calculation + report engine (also works from command line)
+- `phal.py` – Hindi bhavishyafal: yogas/doshas, planet results, dasha & gochar phal, upay
 - `requirements.txt` – Python packages
 - `packages.txt` – system packages for Streamlit Cloud (Chromium for PDF, Hindi font)
 - `Dockerfile` – for Render / any Docker host
